@@ -18,3 +18,7 @@ week2_agent/07_langgraph_main/retrieval_graph.png
 # 本地开发工具目录（Claude Code 配置，不进仓库）
 .agents/
 .claude/
+
+# 年报与数据目录（体积大，不进仓库）
+年报PDF/
+项目4数据/

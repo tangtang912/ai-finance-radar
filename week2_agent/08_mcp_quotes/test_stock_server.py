@@ -27,7 +27,15 @@ def fake_hist():
         "最低": [24.70],
         "涨跌幅": [2.02],
     })
-
+def fake_tx():
+    """假腾讯日K：列名和 stock_zh_a_hist_tx 一致"""
+    return pd.DataFrame({
+        "date": ["2026-11-27"],
+        "open": [41.20],
+        "close": [44.74],
+        "high": [44.82],
+        "low": [40.66],
+    })
 
 # ---------- ① 正常路径 ----------
 
@@ -54,6 +62,7 @@ def test_get_realtime_quote_降级到日K():
     注意：side_effect 抛异常会让 _retry 重试 2 次，必须 patch time.sleep，
     否则测试真的等 1.5 秒 × 2"""
     with patch("stock_server.ak.stock_bid_ask_em", side_effect=Exception("实时源断连")), \
+         patch("stock_server.ak.stock_zh_a_hist_tx", side_effect=Exception("腾讯断连")),\
          patch("stock_server.ak.stock_zh_a_hist", return_value=fake_hist()), \
          patch("stock_server.time.sleep"):
         out = get_realtime_quote("601138")
@@ -80,6 +89,7 @@ def test_get_stock_history_重试后成功():
 def test_get_realtime_quote_全挂兜底():
     """实时源和日K都抛异常：断言返回「暂时不可用」提示，不抛裸异常"""
     with patch("stock_server.ak.stock_bid_ask_em", side_effect=Exception("实时源断连")), \
+         patch("stock_server.ak.stock_zh_a_hist_tx", side_effect=Exception("腾讯断连")), \
          patch("stock_server.ak.stock_zh_a_hist", side_effect=Exception("日K也断连")), \
          patch("stock_server.time.sleep"):
         out = get_realtime_quote("601138")
@@ -92,3 +102,21 @@ def test_get_stock_history_全挂兜底():
          patch("stock_server.time.sleep"):
         out = get_stock_history("601138")
     assert out.startswith("行情接口暂时不可用")
+
+# ---------- ⑤ 空数据分支 ----------
+
+def test_get_stock_history_空区间():
+    """日K接口返回空表：断言返回「该区间无数据」提示"""
+    with patch("stock_server.ak.stock_zh_a_hist", return_value=pd.DataFrame()), \
+         patch("stock_server.time.sleep"):
+        out = get_stock_history("601138", "2026-10-01", "2026-10-01")
+    assert "该区间无数据" in out
+
+def test_get_realtime_quote_降级到腾讯():
+    """实时源抛异常 → 降级腾讯：断言输出含（降级源：腾讯日K）标记"""
+    with patch("stock_server.ak.stock_bid_ask_em", side_effect=Exception("实时源断连")), \
+         patch("stock_server.ak.stock_zh_a_hist_tx", return_value=fake_tx()), \
+         patch("stock_server.time.sleep"):
+        out = get_realtime_quote("601138")
+    assert "降级源：腾讯日K" in out
+    assert "最新交易日 2026-11-27" in out

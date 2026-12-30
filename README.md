@@ -41,7 +41,7 @@
 | :---: | :--- | :--- |
 | **亮点①** | 带页码溯源的 RAG 问答 | `03_cli_qa` |
 | **亮点②** | HITL 审核闸：结论生成前人工确认 | `09_hitl_audit` |
-| **亮点③** | 自研 akshare 行情 MCP server | `08_mcp_quotes` |
+| **亮点③** | 自研 akshare 行情 MCP server（4 工具：代码/实时/历史/新闻） | `08_mcp_quotes` |
 
 ---
 
@@ -111,7 +111,7 @@ AI财报异动雷达项目/
 
 ### 1. 克隆仓库
 ```bash
-git clone https://github.com/你的用户名/ai-finance-radar.git
+git clone https://github.com/tangtang912/ai-finance-radar.git
 cd ai-finance-radar
 ```
 
@@ -147,7 +147,7 @@ python eval_retrieval.py   # 输出 20 题明细 + 汇总，结果写入 data/ev
 
 ### ① 单元测试（pytest）✅
 
-`08_mcp_quotes/test_stock_server.py`，6 个用例覆盖行情服务四个维度：
+`08_mcp_quotes/test_stock_server.py`，8 个用例覆盖行情服务四个维度：
 
 | 维度 | 用例 | 手段 |
 | :--- | :--- | :--- |
@@ -160,7 +160,7 @@ python eval_retrieval.py   # 输出 20 题明细 + 汇总，结果写入 data/ev
 
 ```bash
 cd week2_agent/08_mcp_quotes
-python -m pytest test_stock_server.py -v   # 6 passed
+python -m pytest test_stock_server.py -v   # 8 passed
 ```
 
 ### ② 长上下文 vs RAG 对比实验 ✅
@@ -219,7 +219,7 @@ curl -X POST http://localhost:8000/ask \
 
 `Dockerfile`（多阶段层缓存：先装依赖再拷代码）+ `docker-compose.yml` 一键启动；FAISS 索引用 volume 挂载不进镜像，密钥走 `.env`（已被 .gitignore 排除）。
 
-> ⚠️ 本机未安装 Docker，以下命令**未在本机实测**，在服务器/有 Docker 的机器上执行：
+> ✅ 本机 Docker 实测通过（2026-12）：层缓存（先装依赖再拷代码）+ compose 五件套（ports/volumes/env_file/restart）。踩过真实坑：Docker Hub 超时（配 DaoCloud 镜像加速）、requirements 漏包容器现形（langchain-openai 补入清单）、API_KEY 缺失拒启。以下命令本机验证：
 
 ```bash
 cp .env.example .env   # 填入 API_KEY 和 DASHSCOPE_API_KEY
